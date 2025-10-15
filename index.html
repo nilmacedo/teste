@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz da Coordenação</title>
+<style>
+  :root{
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #6b7280;
+    --accent: #0f62fe;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --radius: 12px;
+    --shadow: 0 6px 20px rgba(2,6,23,0.06);
+    color-scheme: light;
+  }
+
+  /* Tema escuro */
+  [data-theme="dark"]{
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --shadow: 0 6px 20px rgba(0,0,0,0.4);
+    color-scheme: dark;
+  }
+
+  /* Transição suave entre temas */
+  html, body, .question, .btn, #themeToggle {
+    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding:24px;
+    display:flex;
+    justify-content:center;
+  }
+  .container{
+    width:100%;
+    max-width:900px;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+    gap:10px;
+  }
+  h1{ margin:0; font-size:22px; color:var(--accent); }
+  .small{ color:var(--muted); font-size:14px; }
+
+  .btn{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:8px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    transition:background .2s, transform .2s;
+  }
+  .btn:hover{ filter:brightness(1.1); transform:scale(1.03); }
+  .btn.ghost{
+    background:transparent;
+    color:var(--accent);
+    border:1px solid var(--accent);
+  }
+
+  #quiz{ display:grid; gap:16px; }
+
+  .question{
+    background:var(--card);
+    box-shadow: var(--shadow);
+    border-radius:var(--radius);
+    padding:18px;
+    transition: transform .18s, box-shadow .18s;
+  }
+
+  /* Efeito de tremer */
+  .shake {
+    animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    border: 2px solid var(--danger);
+  }
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+
+  .q-title{ font-weight:700; margin-bottom:8px; font-size:15px; }
+  .options{ display:flex; flex-direction:column; gap:8px; }
+  .option{
+    padding:10px 12px;
+    border-radius:8px;
+    border:1px solid rgba(2,6,23,0.08);
+    cursor:pointer;
+    background:transparent;
+    transition:transform .12s, background-color .16s, border-color .16s;
+    color:inherit;
+  }
+  .option:hover{ background:rgba(2,6,23,0.04); }
+  .option.correct{
+    background:rgba(22,163,74,0.15);
+    border-color:rgba(22,163,74,0.4);
+    color:var(--success);
+    font-weight:600;
+  }
+  .option.incorrect{
+    background:rgba(220,38,38,0.15);
+    border-color:rgba(220,38,38,0.4);
+    color:var(--danger);
+  }
+  .explanation{ margin-top:8px; font-size:14px; color:var(--muted); display:none; }
+
+  #progress{ height:10px; background:rgba(2,6,23,0.08); border-radius:999px; overflow:hidden; width:100%; margin-bottom:10px; }
+  #progress div{ height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#7c3aed); transition:width .3s; }
+
+  .meta{ margin-top:18px; text-align:center; }
+  #score{ font-weight:700; }
+  #message{ margin-top:8px; color:var(--muted); }
+  .record{ margin-top:8px; font-weight:600; color:var(--accent); }
+
+  /* Botão de tema */
+  #themeToggle{
+    background:transparent;
+    border:1px solid var(--accent);
+    color:var(--accent);
+    padding:8px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    transition:0.4s;
+  }
+  #themeToggle:hover{
+    background:var(--accent);
+    color:white;
+  }
+
+  /* Responsivo */
+  @media (max-width:600px){
+    body{ padding:16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Quiz da Coordenação</h1>
+        <div class="small">Teste seus conhecimentos sobre orações coordenadas</div>
+      </div>
+      <button id="themeToggle">🌙 Tema Escuro</button>
+    </header>
+
+    <div id="progress"><div></div></div>
+
+    <div class="small" style="margin-bottom:10px; text-align:center;">
+      Progresso: <span id="answeredText">0</span>/<span id="totalText">0</span>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div class="meta">
+      <div id="score" style="display:none;"></div>
+      <div id="message" style="display:none;"></div>
+      <div id="record" class="record"></div>
+      <div style="margin-top:16px;">
+        <button class="btn" id="restart">🔄 Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const originalQuestions = [
+  { question:"Qual o tipo de oração coordenada na frase: 'Estudou muito, mas não passou na prova.'",
+    options:["A) Aditiva","B) Adversativa","C) Alternativa","D) Conclusiva"],
+    correct:"B) Adversativa",
+    explanation:"A conjunção 'mas' indica uma oposição entre as orações. É adversativa." },
+  { question:"Classifique a oração: 'Ele correu, e venceu a corrida.'",
+    options:["A) Aditiva","B) Adversativa","C) Explicativa","D) Alternativa"],
+    correct:"A) Aditiva",
+    explanation:"A conjunção 'e' soma ideias, ligando orações com sentido aditivo." },
+  { question:"Qual a conjunção que indica oração coordenada explicativa?",
+    options:["A) e","B) mas","C) porque","D) ou"],
+    correct:"C) porque",
+    explanation:"'Porque' introduz justificativa ou explicação: oração coordenada explicativa." },
+  { question:"Identifique o tipo de coordenação: 'Ora chora, ora ri.'",
+    options:["A) Alternativa","B) Conclusiva","C) Aditiva","D) Explicativa"],
+    correct:"A) Alternativa",
+    explanation:"Expressões como 'ora... ora' indicam alternância de ações." },
+  { question:"Qual a frase apresenta coordenação assindética?",
+    options:["A) Estudou muito e passou na prova","B) Ele chegou, falou e saiu","C) Levantou-se, pegou o caderno, foi embora","D) Queria sair, mas estava chovendo"],
+    correct:"C) Levantou-se, pegou o caderno, foi embora",
+    explanation:"Assindéticas: ligadas por vírgulas, sem conjunções." },
+  { question:"Complete a frase: 'Ele estava cansado, ___ continuou trabalhando.'",
+    options:["A) mas","B) e","C) ou","D) porque"],
+    correct:"A) mas",
+    explanation:"A conjunção 'mas' expressa contraste ou oposição de ideias." },
+  { question:"Classifique: 'Não estudou, portanto não passou no teste.'",
+    options:["A) Aditiva","B) Conclusiva","C) Alternativa","D) Adversativa"],
+    correct:"B) Conclusiva",
+    explanation:"A conjunção 'portanto' introduz uma conclusão." },
+  { question:"Qual conjunção indica coordenação alternativa?",
+    options:["A) e","B) ora… ora","C) mas","D) portanto"],
+    correct:"B) ora… ora",
+    explanation:"'Ora... ora' expressa alternância — oração coordenada alternativa." },
+  { question:"Identifique o tipo: 'Ela correu, porém tropeçou.'",
+    options:["A) Conclusiva","B) Adversativa","C) Aditiva","D) Alternativa"],
+    correct:"B) Adversativa",
+    explanation:"A conjunção 'porém' indica contraste — adversativa." },
+  { question:"Qual frase é coordenada sindética aditiva?",
+    options:["A) Ele estudou e passou na prova","B) Estava atrasado, mas correu","C) Ora canta, ora dança","D) Não estudou, portanto falhou"],
+    correct:"A) Ele estudou e passou na prova",
+    explanation:"'E' é conjunção aditiva; 'sindética' indica o uso de conjunção." }
+];
+
+let questions = [];
+let score = 0;
+let answered = 0;
+
+const quizDiv = document.getElementById('quiz');
+const progressBar = document.querySelector('#progress div');
+const answeredText = document.getElementById('answeredText');
+const totalText = document.getElementById('totalText');
+const restartBtn = document.getElementById('restart');
+const scoreDiv = document.getElementById('score');
+const messageDiv = document.getElementById('message');
+const themeToggle = document.getElementById('themeToggle');
+const recordDiv = document.getElementById('record');
+
+function shuffleArray(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+
+function getRecord(){ return parseInt(localStorage.getItem('quiz_record') || '0'); }
+function setRecord(val){ localStorage.setItem('quiz_record', String(val)); }
+
+function renderQuiz(){
+  quizDiv.innerHTML = '';
+  scoreDiv.style.display = 'none';
+  messageDiv.style.display = 'none';
+  score = 0;
+  answered = 0;
+
+  questions = JSON.parse(JSON.stringify(originalQuestions));
+  shuffleArray(questions);
+  totalText.textContent = questions.length;
+  updateProgress();
+  updateRecordDisplay();
+
+  questions.forEach((q, i)=>{
+    const qDiv = document.createElement('div');
+    qDiv.className = 'question';
+    const title = document.createElement('div');
+    title.className = 'q-title';
+    title.textContent = `${i+1}. ${q.question}`;
+    qDiv.appendChild(title);
+
+    const optsWrap = document.createElement('div');
+    optsWrap.className = 'options';
+    const opts = q.options.map(o=>({text:o,isCorrect:o===q.correct}));
+    shuffleArray(opts);
+
+    opts.forEach(opt=>{
+      const btn = document.createElement('div');
+      btn.className = 'option';
+      btn.textContent = opt.text;
+      btn.onclick = ()=>{
+        if (optsWrap.querySelector('.correct') || optsWrap.querySelector('.incorrect')) return;
+        answered++;
+        answeredText.textContent = answered;
+        updateProgress();
+
+        const all = optsWrap.querySelectorAll('.option');
+        all.forEach(o=>o.style.pointerEvents='none');
+
+        if (opt.isCorrect){
+          btn.classList.add('correct');
+          score++;
+        } else {
+          btn.classList.add('incorrect');
+          qDiv.classList.add('shake');
+          setTimeout(()=> qDiv.classList.remove('shake'), 500);
+          const correctBtn = Array.from(all).find(o=>o.textContent===q.correct);
+          if (correctBtn) correctBtn.classList.add('correct');
+          const exp = qDiv.querySelector('.explanation');
+          exp.innerHTML = `❌ Resposta incorreta.<br>✅ Correta: ${q.correct}<br>${q.explanation}`;
+          exp.style.display='block';
+        }
+
+        if (answered===questions.length) showScore();
+      };
+      optsWrap.appendChild(btn);
+    });
+
+    const expDiv = document.createElement('div');
+    expDiv.className='explanation';
+    qDiv.appendChild(optsWrap);
+    qDiv.appendChild(expDiv);
+    quizDiv.appendChild(qDiv);
+  });
+}
+
+function updateProgress(){
+  const percent = (answered/questions.length)*100 || 0;
+  progressBar.style.width = percent+'%';
+}
+
+function updateRecordDisplay(){
+  const record = getRecord();
+  recordDiv.textContent = record ? `🏆 Seu recorde: ${record}/${originalQuestions.length}` : '';
+}
+
+function showScore(){
+  scoreDiv.style.display = 'block';
+  messageDiv.style.display = 'block';
+  scoreDiv.textContent = `🎯 Você acertou ${score} de ${questions.length} questões!`;
+  if (score>=9) messageDiv.textContent = "Excelente! Você domina o conteúdo!";
+  else if (score>=6) messageDiv.textContent = "👍 Bom trabalho! Mas ainda dá pra melhorar.";
+  else messageDiv.textContent = "📘 Continue estudando! Reveja o conteúdo e tente novamente.";
+
+  const prev = getRecord();
+  if (score > prev){
+    setRecord(score);
+    updateRecordDisplay();
+  }
+
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+/* --- Tema Claro/Escuro --- */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('quiz_theme', theme);
+  themeToggle.textContent = theme==='dark' ? '☀️ Tema Claro' : '🌙 Tema Escuro';
+}
+themeToggle.addEventListener('click',()=>{
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(current==='light' ? 'dark' : 'light');
+});
+(function(){
+  const saved = localStorage.getItem('quiz_theme');
+  applyTheme(saved || 'light');
+})();
+
+/* --- Evento principal --- */
+restartBtn.onclick = ()=>{ renderQuiz(); window.scrollTo({top:0,behavior:"smooth"}); };
+
+renderQuiz();
+</script>
+</body>
+</html>
